@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Elonzo Laundry Management System (PWA)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 12px; color: #94a3b8; }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    /* Bottom/mobile nav + desktop tabs */
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+    }
+    .nav button {
+      border: 0;
+      background: transparent;
+      padding: 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav button.active {
+      color: var(--primary);
+      background: #e0f2fe;
+    }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card h2, .card h3 { margin: 0; font-size: 16px; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:disabled { background: var(--surface-alt); color: var(--muted); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover { background: var(--primary-dark); }
+    button.success { background: var(--success); border-color: var(--success); color: #fff; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    button.sm { padding: 5px 8px; font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+    th { background: var(--surface-alt); font-weight: 700; color: #334155; }
+    tr.selected { background: #e0f2fe; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.ok, .badge.paid { background: var(--success-bg); color: var(--success); }
+    .badge.low, .badge.unpaid { background: var(--danger-bg); color: var(--danger); }
+    .badge.stage { background: var(--warn-bg); color: var(--warn); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 58mm thermal receipt */
+    .receipt-box {
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      background: #fffbeb;
+      border: 1px dashed #94a3b8;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 58mm;
+        padding: 4mm;
+        font-family: "Courier New", monospace;
+        font-size: 10pt;
+        white-space: pre-wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand-title" id="headerShopName">ELONZO LAUNDRY SHOP</div>
+      <div class="brand-sub" id="headerSession">Not signed in</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="sm" id="btnLockLogout" onclick="lockSession()">Lock / Switch User</button>
+      <button class="sm" onclick="exportBackupJson()">Backup JSON</button>
+      <button class="sm" onclick="document.getElementById('importJsonInput').click()">Restore</button>
+      <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importBackupJson(event)" />
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ORDERS & DASHBOARD -->
+    <section id="view-orders" class="view active">
+      <div class="kpis" id="dashboardKpis"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>New Order (AddNewOrder)</h2>
+          <span class="brand-sub" id="loyaltyHint">10-visit Wash-Dry-Fold loyalty active</span>
+        </div>
+        <div class="row-form">
+          <label>Customer Name <input id="ordCustomer" placeholder="e.g., Maria Santos" /></label>
+          <label>Service Type
+            <select id="ordService" onchange="recalcOrderTotal()"></select>
+          </label>
+          <label>Weight / Qty <input id="ordQty" type="number" step="0.1" min="0.1" value="5" oninput="recalcOrderTotal()" /></label>
+          <label>Total (PHP) <input id="ordTotal" type="number" step="0.01" min="0" value="0" /></label>
+          <label>Payment
+            <select id="ordPayment">
+              <option value="Unpaid">Unpaid</option>
+              <option value="Paid">Paid</option>
+            </select>
+          </label>
+          <label>Logged By <input id="ordLoggedBy" disabled /></label>
+        </div>
+        <div class="btn-row">
+          <button class="primary" onclick="createOrder()">Save Order</button>
+          <button onclick="clearOrderForm()">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Orders Queue</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="orderSearch" placeholder="Search ticket or customer..." oninput="renderOrders()" style="width:210px;" />
+            <select id="orderFilter" onchange="renderOrders()" style="width:160px;">
+              <option value="active">Active Only (Exclude Claimed)</option>
+              <option value="all">All Orders</option>
+              <option value="Queued">Queued</option>
+              <option value="Washing">Washing</option>
+              <option value="Drying">Drying</option>
+              <option value="Folding">Folding</option>
+              <option value="Ready for Pickup">Ready for Pickup</option>
+              <option value="Claimed">Claimed</option>
+            </select>
+          </div>
+        </div>
+        <div class="brand-sub" id="activeBreakdown" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket #</th><th>Date & Time</th><th>Customer</th><th>Service</th>
+                <th>Qty</th><th>Total</th><th>Payment</th><th>Status</th><th>Logged By</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBERS & LOYALTY -->
+    <section id="view-members" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Members & Subscriptions (db_Members)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="memberSearch" placeholder="Search member, ID, plan..." oninput="renderMembers()" style="width:210px;" />
+            <button class="primary" onclick="openMemberModal()">+ Add Member</button>
+          </div>
+        </div>
+        <div class="brand-sub" id="memberStats" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member ID</th><th>Customer</th><th>Contact</th><th>Plan</th>
+                <th>Start</th><th>Expiry</th><th>Credits / Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="membersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Member Visits (db_MemberVisits)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date/Time</th><th>Member ID</th><th>Customer</th><th>Plan</th><th>Service</th><th>Deducted</th><th>Remaining</th></tr>
+            </thead>
+            <tbody id="visitsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section id="view-inventory" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Supplies & Inventory (db_Inventory)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="invSearch" placeholder="Search item, unit, Low Stock..." oninput="renderInventory()" style="width:210px;" />
+            <button class="primary" onclick="openAddInventoryModal()">+ Add Item</button>
+          </div>
+        </div>
+        <div class="brand-sub" id="invStats" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item</th><th>Stock</th><th>Unit</th><th>Reorder Pt</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="inventoryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="view-pricing" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Service Pricing (cfg_Pricing)</h2>
+          <button class="sm" onclick="clearPricingForm()">New / Clear</button>
+        </div>
+        <div class="row-form">
+          <input type="hidden" id="priceEditOriginal" />
+          <label>Service Type <input id="priceService" placeholder="e.g., Wash-Dry-Fold" /></label>
+          <label>Rate (PHP) <input id="priceRate" type="number" step="0.01" min="0" placeholder="0.00" /></label>
+          <label>Unit <input id="priceUnit" placeholder="e.g., per kg, per load" /></label>
+        </div>
+        <div class="btn-row">
+          <button class="primary" id="btnSavePrice" onclick="savePricing()">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Service Type</th><th>Rate</th><th>Unit</th><th>Actions</th></tr></thead>
+            <tbody id="pricingTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="view-reports" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Sales & Reports</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="repPeriod" onchange="renderReports()">
+              <option value="All Time">All Time</option>
+              <option value="Today">Today</option>
+              <option value="Yesterday">Yesterday</option>
+              <option value="Last 7 Days">Last 7 Days</option>
+              <option value="This Month">This Month</option>
+              <option value="Specific Date">Specific Date</option>
+            </select>
+            <input type="date" id="repDate" onchange="selectSpecificReportDate()" />
+            <button class="primary" onclick="printReportView()">Print / Save PDF</button>
+          </div>
+        </div>
+        <div class="kpis" id="reportKpis"></div>
+        <h3>Service Summary</h3>
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead><tr><th>Service Type</th><th>Orders</th><th>Total</th><th>Paid</th><th>Unpaid</th></tr></thead>
+            <tbody id="reportSummaryTbody"></tbody>
+          </table>
+        </div>
+        <h3>Filtered Orders</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticket #</th><th>Date & Time</th><th>Customer</th><th>Service</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+            <tbody id="reportOrdersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Shop Settings (cfg_Settings)</h3>
+          <div class="row-form">
+            <label>Shop Name <input id="setShopName" /></label>
+            <label>Shop Address <input id="setShopAddress" /></label>
+            <label>Shop Contact <input id="setShopContact" /></label>
+            <label>Currency <input id="setCurrency" /></label>
+            <label>Loyalty Milestone (Visits) <input id="setDefaultCredits" type="number" min="0" /></label>
+          </div>
+          <div class="btn-row">
+            <button class="primary" onclick="saveSettings()">Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Users & Roles (cfg_Users)</h3>
+            <button class="sm" onclick="clearUserForm()">New User</button>
+          </div>
+          <div class="row-form">
+            <input type="hidden" id="userEditOriginal" />
+            <label>Username <input id="setUsername" /></label>
+            <label>Full Name <input id="setFullName" /></label>
+            <label>Role
+              <select id="setRole">
+                <option>Admin</option>
+                <option>Manager</option>
+                <option selected>Cashier</option>
+                <option>Attendant</option>
+              </select>
+            </label>
+            <label>Status
+              <select id="setStatus">
+                <option>Active</option>
+                <option>Inactive</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button class="primary" id="btnSaveUser" onclick="saveUser()">Add User</button>
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>User</th><th>Full Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="active" data-view="orders" onclick="switchView('orders')">Orders</button>
+    <button data-view="members" onclick="switchView('members')">Members</button>
+    <button data-view="inventory" onclick="switchView('inventory')">Inventory</button>
+    <button data-view="pricing" onclick="switchView('pricing')">Pricing</button>
+    <button data-view="reports" onclick="switchView('reports')">Reports</button>
+    <button data-view="settings" onclick="switchView('settings')">Settings</button>
+  </nav>
+
+  <!-- LOGIN / FIRST-TIME PASSWORD MODAL -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal">
+      <h3>Sign In</h3>
+      <div class="row-form" style="margin-top:10px;">
+        <label>Username
+          <select id="loginUserSelect" onchange="syncLoginMode()"></select>
+        </label>
+        <div id="loginReturningBox">
+          <label>Password <input id="loginPassword" type="password" /></label>
+        </div>
+        <div id="loginFirstTimeBox" style="display:none;">
+          <p class="brand-sub" id="firstTimeMsg" style="margin:0 0 6px;"></p>
+          <label>New Password (min 4 chars) <input id="newPassword" type="password" /></label>
+          <label>Confirm Password <input id="confirmPassword" type="password" /></label>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="primary" id="btnLoginSubmit" onclick="submitLogin()">Log In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div class="modal-backdrop" id="receiptModal">
+    <div class="modal">
+      <div class="card-header">
+        <h3>58mm Receipt Preview</h3>
+        <button class="sm" onclick="closeModal('receiptModal')">Close</button>
+      </div>
+      <div class="receipt-box" id="receiptPreviewText"></div>
+      <div class="btn-row">
+        <button class="primary" onclick="printReceiptNow()">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMBER MODAL -->
+  <div class="modal-backdrop" id="memberModal">
+    <div class="modal">
+      <div class="card-header">
+        <h3>Add Member</h3>
+        <button class="sm" onclick="closeModal('memberModal')">Close</button>
+      </div>
+      <div class="row-form">
+        <label>Customer Name <input id="memName" /></label>
+        <label>Contact No <input id="memContact" /></label>
+        <label>Subscription Plan
+          <select id="memPlan" onchange="syncMemberPlanCredits()">
+            <option value="Prepaid Credits">Prepaid Credits</option>
+            <option value="Unlimited Monthly Pass">Unlimited Monthly Pass</option>
+          </select>
+        </label>
+        <label>Remaining Credits <input id="memCredits" type="number" min="0" value="10" /></label>
+        <label>Start Date <input id="memStart" type="date" /></label>
+        <label>Expiry Date <input id="memExpiry" type="date" /></label>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="saveMember()">Save Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY MODAL -->
+  <div class="modal-backdrop" id="inventoryModal">
+    <div class="modal">
+      <div class="card-header">
+        <h3 id="invModalTitle">Add Inventory Item</h3>
+        <button class="sm" onclick="closeModal('inventoryModal')">Close</button>
+      </div>
+      <input type="hidden" id="invModalMode" />
+      <input type="hidden" id="invModalId" />
+      <div id="invModalContext" class="brand-sub" style="margin-bottom:8px;"></div>
+      <div class="row-form" id="invAddFields">
+        <label>Item Name <input id="invName" /></label>
+        <label>Unit <input id="invUnit" value="L" /></label>
+        <label>Stock Level <input id="invStock" type="number" step="0.01" min="0" value="10" /></label>
+        <label>Reorder Point <input id="invReorder" type="number" step="0.01" min="0" value="5" /></label>
+      </div>
+      <div id="invQtyField" style="display:none;">
+        <label id="invQtyLabel">Quantity <input id="invQtyInput" type="number" step="0.01" min="0" value="5" /></label>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="saveInventoryModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea" style="display:none;"></div>
+
+  <script>
+    const STORAGE_KEY = "elonzo_laundry_pwa_v1";
+    const STAGES = ["Queued", "Washing", "Drying", "Folding", "Ready for Pickup", "Claimed"];
+
+    const DEFAULT_STATE = {
+      settings: {
+        shopName: "ELONZO LAUNDRY SHOP",
+        shopAddress: "",
+        shopContact: "",
+        currency: "PHP",
+        defaultCredits: 10
+      },
+      users: [
+        { username: "admin", fullName: "System Administrator", role: "Admin", status: "Active", password: "" }
+      ],
+      pricing: [
+        { service: "Wash-Dry-Fold", rate: 150, unit: "per load" },
+        { service: "Self-Service Wash", rate: 75, unit: "per load" },
+        { service: "Dry Only", rate: 70, unit: "per load" }
+      ],
+      orders: [],
+      members: [],
+      visits: [],
+      inventory: [],
+      session: null
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function fmtMoney(n) {
+      const val = Number(n) || 0;
+      return `${state.settings.currency || "PHP"} ${val.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return iso || "";
+      return d.toLocaleString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      document.getElementById(`view-${name}`).classList.add("active");
+      if (name === "reports") renderReports();
+      if (name === "settings") renderSettingsView();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    /* AUTH & SESSION (frmLogin + frmCreatePassword + modSession) */
+    function updateHeader() {
+      document.getElementById("headerShopName").textContent = state.settings.shopName || "ELONZO LAUNDRY SHOP";
+      const s = state.session;
+      const disp = s ? `${s.fullName} (${s.username}) • ${s.role}` : "Unknown / Not Logged In";
+      document.getElementById("headerSession").textContent = disp;
+      document.getElementById("ordLoggedBy").value = s ? `${s.fullName} (${s.username})` : "Staff";
+      document.getElementById("loyaltyHint").textContent = `${state.settings.defaultCredits || 10}-visit Wash-Dry-Fold loyalty active`;
+    }
+
+    function openLoginModal() {
+      const activeUsers = state.users.filter(u => u.status === "Active");
+      const sel = document.getElementById("loginUserSelect");
+      sel.innerHTML = activeUsers.map(u => `<option value="${esc(u.username)}">${esc(u.username)} (${esc(u.role)})</option>`).join("");
+      syncLoginMode();
+      openModal("loginModal");
+    }
+
+    function syncLoginMode() {
+      const uname = document.getElementById("loginUserSelect").value;
+      const user = state.users.find(u => u.username === uname);
+      const isFirst = !user || !user.password;
+      document.getElementById("loginReturningBox").style.display = isFirst ? "none" : "block";
+      document.getElementById("loginFirstTimeBox").style.display = isFirst ? "block" : "none";
+      document.getElementById("btnLoginSubmit").textContent = isFirst ? "Create Password" : "Log In";
+      document.getElementById("firstTimeMsg").textContent = `First-time login for '${uname}'. Create your password below:`;
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("newPassword").value = "";
+      document.getElementById("confirmPassword").value = "";
+    }
+
+    function submitLogin() {
+      const uname = document.getElementById("loginUserSelect").value;
+      const user = state.users.find(u => u.username === uname);
+      if (!user || user.status !== "Active") return alert("Account is inactive.");
+
+      if (!user.password) {
+        const p1 = document.getElementById("newPassword").value.trim();
+        const p2 = document.getElementById("confirmPassword").value.trim();
+        if (p1.length < 4) return alert("Password must be at least 4 characters.");
+        if (p1 !== p2) return alert("Passwords do not match.");
+        user.password = p1;
+      } else {
+        const pwd = document.getElementById("loginPassword").value.trim();
+        if (!pwd) return alert("Please enter your password.");
+        if (pwd !== user.password) return alert("Incorrect password.");
+      }
+
+      state.session = { username: user.username, fullName: user.fullName, role: user.role };
+      saveState();
+      updateHeader();
+      closeModal("loginModal");
+    }
+
+    function lockSession() {
+      state.session = null;
+      saveState();
+      updateHeader();
+      openLoginModal();
+    }
+
+    /* PRICING (frmPriceConfig) */
+    function populatePricingSelect() {
+      const sel = document.getElementById("ordService");
+      sel.innerHTML = state.pricing.map(p => `<option value="${esc(p.service)}">${esc(p.service)} (${fmtMoney(p.rate)} / ${esc(p.unit)})</option>`).join("");
+      recalcOrderTotal();
+    }
+
+    function recalcOrderTotal() {
+      const svc = document.getElementById("ordService").value;
+      const qty = parseFloat(document.getElementById("ordQty").value) || 0;
+      const item = state.pricing.find(p => p.service === svc);
+      document.getElementById("ordTotal").value = ((item ? Number(item.rate) : 0) * qty).toFixed(2);
+    }
+
+    function renderPricing() {
+      document.getElementById("pricingTbody").innerHTML = state.pricing.map(p => `
+        <tr>
+          <td>${esc(p.service)}</td>
+          <td>${fmtMoney(p.rate)}</td>
+          <td>${esc(p.unit)}</td>
+          <td>
+            <button class="sm" onclick="editPricing('${esc(p.service)}')">Edit</button>
+            <button class="sm danger" onclick="deletePricing('${esc(p.service)}')">Delete</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="4">No services configured.</td></tr>`;
+      populatePricingSelect();
+    }
+
+    function editPricing(svc) {
+      const item = state.pricing.find(p => p.service === svc);
+      if (!item) return;
+      document.getElementById("priceEditOriginal").value = item.service;
+      document.getElementById("priceService").value = item.service;
+      document.getElementById("priceRate").value = item.rate;
+      document.getElementById("priceUnit").value = item.unit;
+      document.getElementById("btnSavePrice").textContent = "Update";
+    }
+
+    function clearPricingForm() {
+      document.getElementById("priceEditOriginal").value = "";
+      document.getElementById("priceService").value = "";
+      document.getElementById("priceRate").value = "";
+      document.getElementById("priceUnit").value = "";
+      document.getElementById("btnSavePrice").textContent = "Add";
+    }
+
+    function savePricing() {
+      const orig = document.getElementById("priceEditOriginal").value.trim();
+      const service = document.getElementById("priceService").value.trim();
+      const rate = parseFloat(document.getElementById("priceRate").value);
+      const unit = document.getElementById("priceUnit").value.trim();
+      if (!service) return alert("Enter a Service Type.");
+      if (isNaN(rate) || rate < 0) return alert("Enter a valid non-negative Rate.");
+      if (!unit) return alert("Enter a Unit.");
+
+      const idx = state.pricing.findIndex(p => p.service.toLowerCase() === (orig || service).toLowerCase());
+      if (idx >= 0) state.pricing[idx] = { service, rate, unit };
+      else state.pricing.push({ service, rate, unit });
+
+      saveState();
+      clearPricingForm();
+      renderPricing();
+    }
+
+    function deletePricing(svc) {
+      if (!confirm(`Remove service '${svc}' from pricing?`)) return;
+      state.pricing = state.pricing.filter(p => p.service !== svc);
+      saveState();
+      renderPricing();
+    }
+
+    /* ORDERS (AddNewOrder + frmMainDashboard + frmActiveOrders) */
+    function nextTicketNumber() {
+      const yr = new Date().getFullYear();
+      let maxSeq = 0;
+      state.orders.forEach(o => {
+        const parts = String(o.ticket || "").split("-");
+        const n = parseInt(parts[parts.length - 1], 10);
+        if (!isNaN(n) && n > maxSeq) maxSeq = n;
+      });
+      return `#ORD-${yr}-${String(maxSeq + 1).padStart(3, "0")}`;
+    }
+
+    function createOrder() {
+      const customer = document.getElementById("ordCustomer").value.trim();
+      const service = document.getElementById("ordService").value;
+      const qty = parseFloat(document.getElementById("ordQty").value);
+      const total = parseFloat(document.getElementById("ordTotal").value);
+      const payment = document.getElementById("ordPayment").value;
+      if (!customer) return alert("Please enter a Customer Name.");
+      if (isNaN(qty) || qty <= 0) return alert("Enter a valid Weight / Qty.");
+      if (isNaN(total) || total < 0) return alert("Enter a valid Total.");
+
+      state.orders.unshift({
+        ticket: nextTicketNumber(),
+        createdAt: new Date().toISOString(),
+        customer,
+        service,
+        qty,
+        total,
+        payment,
+        status: "Queued",
+        loggedBy: document.getElementById("ordLoggedBy").value || "Staff"
+      });
+      saveState();
+      clearOrderForm();
+      renderOrders();
+    }
+
+    function clearOrderForm() {
+      document.getElementById("ordCustomer").value = "";
+      document.getElementById("ordQty").value = "5";
+      recalcOrderTotal();
+    }
+
+    function getLoyaltyNote(customerName) {
+      const milestone = Number(state.settings.defaultCredits) || 10;
+      const count = state.orders.filter(o =>
+        o.customer.toLowerCase() === String(customerName).toLowerCase() &&
+        o.service.toLowerCase().includes("wash-dry-fold")
+      ).length;
+      if (count <= 0) return "";
+      const rem = milestone - (count % milestone);
+      return rem === milestone
+        ? `Loyalty: Reached ${milestone}-visit Wash-Dry-Fold milestone!`
+        : `Loyalty: ${count % milestone}/${milestone} Wash-Dry-Fold visits (${rem} more to reward)`;
+    }
+
+    function renderOrders() {
+      const q = document.getElementById("orderSearch").value.trim().toLowerCase();
+      const filter = document.getElementById("orderFilter").value;
+
+      const activeOrders = state.orders.filter(o => o.status !== "Claimed");
+      const counts = { Queued: 0, Washing: 0, Drying: 0, Folding: 0 };
+      activeOrders.forEach(o => { if (counts[o.status] !== undefined) counts[o.status]++; });
+      document.getElementById("activeBreakdown").textContent =
+        `Active Orders: ${activeOrders.length} (${counts.Queued} Queue • ${counts.Washing} Wash • ${counts.Drying} Dry • ${counts.Folding} Fold)`;
+
+      const totalRev = state.orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const paidRev = state.orders.filter(o => o.payment === "Paid").reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const unpaidRev = totalRev - paidRev;
+
+      document.getElementById("dashboardKpis").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Active Queue</div><div class="kpi-value">${activeOrders.length}</div></div>
+        <div class="kpi"><div class="kpi-label">Total Sales</div><div class="kpi-value">${fmtMoney(totalRev)}</div></div>
+        <div class="kpi"><div class="kpi-label">Paid</div><div class="kpi-value">${fmtMoney(paidRev)}</div></div>
+        <div class="kpi"><div class="kpi-label">Unpaid Balance</div><div class="kpi-value">${fmtMoney(unpaidRev)}</div></div>
+      `;
+
+      const filtered = state.orders.filter(o => {
+        if (filter === "active" && o.status === "Claimed") return false;
+        if (filter !== "active" && filter !== "all" && o.status !== filter) return false;
+        if (!q) return true;
+        return `${o.ticket} ${o.customer} ${o.service}`.toLowerCase().includes(q);
+      });
+
+      document.getElementById("ordersTbody").innerHTML = filtered.map(o => `
+        <tr>
+          <td><strong>${esc(o.ticket)}</strong></td>
+          <td>${esc(formatDateTime(o.createdAt))}</td>
+          <td>${esc(o.customer)}</td>
+          <td>${esc(o.service)}</td>
+          <td>${esc(o.qty)}</td>
+          <td>${fmtMoney(o.total)}</td>
+          <td><span class="badge ${o.payment === "Paid" ? "paid" : "unpaid"}">${esc(o.payment)}</span></td>
+          <td><span class="badge stage">${esc(o.status)}</span></td>
+          <td>${esc(o.loggedBy)}</td>
+          <td>
+            <button class="sm" onclick="advanceOrder('${esc(o.ticket)}')">Advance</button>
+            <button class="sm" onclick="togglePaid('${esc(o.ticket)}')">${o.payment === "Paid" ? "Mark Unpaid" : "Mark Paid"}</button>
+            <button class="sm" onclick="openReceipt('${esc(o.ticket)}')">Receipt</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="10">No matching orders.</td></tr>`;
+    }
+
+    function advanceOrder(ticket) {
+      const o = state.orders.find(x => x.ticket === ticket);
+      if (!o) return;
+      if (o.status === "Claimed") {
+        if (!confirm(`Revert ${ticket} from Claimed back to Ready for Pickup?`)) return;
+        o.status = "Ready for Pickup";
+      } else {
+        const idx = STAGES.indexOf(o.status);
+        const next = STAGES[(idx + 1) % STAGES.length];
+        if (next === "Claimed" && o.payment === "Unpaid") {
+          return alert(`Order ${ticket} is Unpaid. Mark it Paid before claiming.`);
+        }
+        if (!confirm(`Change ${ticket} from '${o.status}' to '${next}'?`)) return;
+        o.status = next;
+      }
+      saveState();
+      renderOrders();
+    }
+
+    function togglePaid(ticket) {
+      const o = state.orders.find(x => x.ticket === ticket);
+      if (!o) return;
+      o.payment = o.payment === "Paid" ? "Unpaid" : "Paid";
+      saveState();
+      renderOrders();
+    }
+
+    function openReceipt(ticket) {
+      const o = state.orders.find(x => x.ticket === ticket);
+      if (!o) return;
+      const s = state.settings;
+      const loyalty = getLoyaltyNote(o.customer);
+      const lines = [
+        (s.shopName || "ELONZO LAUNDRY SHOP").toUpperCase(),
+        s.shopAddress || "",
+        s.shopContact ? `Tel: ${s.shopContact}` : "",
+        "------------------------------------",
+        `Ticket    : ${o.ticket}`,
+        `Date      : ${formatDateTime(o.createdAt)}`,
+        `Customer  : ${o.customer}`,
+        `Service   : ${o.service} (${o.qty})`,
+        `Total     : ${fmtMoney(o.total)} [${o.payment}]`,
+        `Status    : ${o.status}`,
+        `Logged By : ${o.loggedBy}`,
+        "------------------------------------",
+        "Thank you for washing with us!",
+        loyalty ? `------------------------------------\n${loyalty}` : ""
+      ].filter(Boolean).join("\n");
+
+      document.getElementById("receiptPreviewText").textContent = lines;
+      document.getElementById("printArea").textContent = lines;
+      openModal("receiptModal");
+    }
+
+    function printReceiptNow() { window.print(); }
+
+    /* MEMBERS (frmMembers + frmAddMember) */
+    function openMemberModal() {
+      document.getElementById("memName").value = "";
+      document.getElementById("memContact").value = "";
+      document.getElementById("memPlan").value = "Prepaid Credits";
+      document.getElementById("memStart").value = todayISO();
+      const exp = new Date();
+      exp.setMonth(exp.getMonth() + 1);
+      document.getElementById("memExpiry").value = exp.toISOString().slice(0, 10);
+      syncMemberPlanCredits();
+      openModal("memberModal");
+    }
+
+    function syncMemberPlanCredits() {
+      const plan = document.getElementById("memPlan").value;
+      const inp = document.getElementById("memCredits");
+      if (plan === "Unlimited Monthly Pass") {
+        inp.value = "";
+        inp.placeholder = "Unlimited";
+        inp.disabled = true;
+      } else {
+        inp.disabled = false;
+        inp.placeholder = "10";
+        if (!inp.value) inp.value = "10";
+      }
+    }
+
+    function saveMember() {
+      const name = document.getElementById("memName").value.trim();
+      const contact = document.getElementById("memContact").value.trim();
+      const plan = document.getElementById("memPlan").value;
+      const start = document.getElementById("memStart").value;
+      const expiry = document.getElementById("memExpiry").value;
+      if (!name || !contact) return alert("Enter Customer Name and Contact No.");
+      if (!start || !expiry || expiry < start) return alert("Invalid start/expiry date range.");
+
+      let credits = "Unlimited";
+      if (plan !== "Unlimited Monthly Pass") {
+        const c = parseInt(document.getElementById("memCredits").value, 10);
+        if (isNaN(c) || c < 0) return alert("Enter valid non-negative credits.");
+        credits = c;
+      }
+
+      const seq = state.members.length + 1;
+      const id = `MEM-${String(seq).padStart(4, "0")}`;
+      state.members.push({ id, name, contact, plan, start, expiry, credits });
+      saveState();
+      closeModal("memberModal");
+      renderMembers();
+    }
+
+    function redeemWashDryFold(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      if (m.expiry && m.expiry < todayISO()) return alert(`Membership expired on ${m.expiry}.`);
+
+      let deducted = 0;
+      if (String(m.plan).toLowerCase().includes("unlimited")) {
+        if (!confirm(`Record Wash-Dry-Fold visit for ${m.name} (Unlimited Pass)?`)) return;
+      } else {
+        const cur = parseInt(m.credits, 10) || 0;
+        if (cur < 1) return alert(`Insufficient credits for ${m.name}.`);
+        if (!confirm(`Deduct 1 credit for ${m.name}? Remaining after: ${cur - 1}`)) return;
+        m.credits = cur - 1;
+        deducted = 1;
+      }
+
+      const ticket = nextTicketNumber();
+      state.orders.unshift({
+        ticket,
+        createdAt: new Date().toISOString(),
+        customer: m.name,
+        service: "Wash-Dry-Fold",
+        qty: "Loyalty Credit",
+        total: 0,
+        payment: "Loyalty Credit",
+        status: "Queued",
+        loggedBy: state.session ? `${state.session.fullName} (${state.session.username})` : "Loyalty Credit"
+      });
+
+      state.visits.unshift({
+        at: new Date().toISOString(),
+        memberId: m.id,
+        customer: m.name,
+        plan: m.plan,
+        service: "Wash-Dry-Fold",
+        deducted,
+        remaining: m.credits
+      });
+
+      saveState();
+      renderMembers();
+      renderOrders();
+      alert(`Wash-Dry-Fold recorded! Order logged: ${ticket}`);
+    }
+
+    function deleteMember(memberId) {
+      if (!confirm(`Delete member ${memberId}?`)) return;
+      state.members = state.members.filter(m => m.id !== memberId);
+      saveState();
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = document.getElementById("memberSearch").value.trim().toLowerCase();
+      const prepaid = state.members.filter(m => m.plan.includes("Prepaid")).length;
+      const unlimited = state.members.filter(m => m.plan.includes("Unlimited")).length;
+      document.getElementById("memberStats").textContent =
+        `Registered Members: ${state.members.length} (${prepaid} Prepaid Credits • ${unlimited} Unlimited Monthly Pass)`;
+
+      const list = state.members.filter(m => !q || `${m.id} ${m.name} ${m.contact} ${m.plan} ${m.credits}`.toLowerCase().includes(q));
+      document.getElementById("membersTbody").innerHTML = list.map(m => `
+        <tr>
+          <td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.contact)}</td><td>${esc(m.plan)}</td>
+          <td>${esc(m.start)}</td><td>${esc(m.expiry)}</td><td>${esc(m.credits)}</td>
+          <td>
+            <button class="sm success" onclick="redeemWashDryFold('${esc(m.id)}')">Use WDF</button>
+            <button class="sm danger" onclick="deleteMember('${esc(m.id)}')">Delete</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="8">No members registered.</td></tr>`;
+
+      document.getElementById("visitsTbody").innerHTML = state.visits.slice(0, 30).map(v => `
+        <tr>
+          <td>${esc(formatDateTime(v.at))}</td><td>${esc(v.memberId)}</td><td>${esc(v.customer)}</td>
+          <td>${esc(v.plan)}</td><td>${esc(v.service)}</td><td>${esc(v.deducted)}</td><td>${esc(v.remaining)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No visits logged yet.</td></tr>`;
+    }
+
+    /* INVENTORY (frmInventory + frmAddInventoryItem + frmRestockItem + frmAdjustStock) */
+    function openAddInventoryModal() {
+      document.getElementById("invModalTitle").textContent = "Add Inventory Item";
+      document.getElementById("invModalMode").value = "add";
+      document.getElementById("invModalId").value = "";
+      document.getElementById("invModalContext").textContent = "";
+      document.getElementById("invAddFields").style.display = "grid";
+      document.getElementById("invQtyField").style.display = "none";
+      document.getElementById("invName").value = "";
+      document.getElementById("invUnit").value = "L";
+      document.getElementById("invStock").value = "10";
+      document.getElementById("invReorder").value = "5";
+      openModal("inventoryModal");
+    }
+
+    function openStockModal(mode, id) {
+      const item = state.inventory.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("invModalTitle").textContent = mode === "restock" ? "Restock Item" : "Adjust Stock";
+      document.getElementById("invModalMode").value = mode;
+      document.getElementById("invModalId").value = id;
+      document.getElementById("invModalContext").textContent = `Item: ${item.name} | Current Stock: ${item.stock} ${item.unit}`;
+      document.getElementById("invAddFields").style.display = "none";
+      document.getElementById("invQtyField").style.display = "block";
+      document.getElementById("invQtyLabel").firstChild.textContent = mode === "restock" ? "Quantity to Add " : "New Stock Level ";
+      document.getElementById("invQtyInput").value = mode === "restock" ? "5" : String(item.stock);
+      openModal("inventoryModal");
+    }
+
+    function saveInventoryModal() {
+      const mode = document.getElementById("invModalMode").value;
+      if (mode === "add") {
+        const name = document.getElementById("invName").value.trim();
+        const unit = document.getElementById("invUnit").value.trim();
+        const stock = parseFloat(document.getElementById("invStock").value);
+        const reorder = parseFloat(document.getElementById("invReorder").value);
+        if (!name || !unit) return alert("Enter Item Name and Unit.");
+        if (isNaN(stock) || stock < 0 || isNaN(reorder) || reorder < 0) return alert("Enter valid non-negative numbers.");
+        state.inventory.push({ id: `INV-${Date.now()}`, name, unit, stock, reorder });
+      } else {
+        const id = document.getElementById("invModalId").value;
+        const item = state.inventory.find(x => x.id === id);
+        const val = parseFloat(document.getElementById("invQtyInput").value);
+        if (!item) return;
+        if (mode === "restock") {
+          if (isNaN(val) || val <= 0) return alert("Enter a positive quantity to add.");
+          item.stock = Number(item.stock) + val;
+        } else {
+          if (isNaN(val) || val < 0) return alert("Enter a non-negative stock level.");
+          item.stock = val;
+        }
+      }
+      saveState();
+      closeModal("inventoryModal");
+      renderInventory();
+    }
+
+    function deleteInventoryItem(id) {
+      if (!confirm("Delete this inventory item?")) return;
+      state.inventory = state.inventory.filter(x => x.id !== id);
+      saveState();
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const q = document.getElementById("invSearch").value.trim().toLowerCase();
+      const lowCnt = state.inventory.filter(x => Number(x.stock) <= Number(x.reorder)).length;
+      document.getElementById("invStats").textContent = `Supplies: ${state.inventory.length} [${lowCnt} Low Stock]`;
+
+      const list = state.inventory.filter(x => {
+        const status = Number(x.stock) <= Number(x.reorder) ? "Low Stock" : "OK";
+        return !q || `${x.name} ${x.unit} ${status}`.toLowerCase().includes(q);
+      });
+
+      document.getElementById("inventoryTbody").innerHTML = list.map(x => {
+        const isLow = Number(x.stock) <= Number(x.reorder);
+        return `
+          <tr>
+            <td>${esc(x.name)}</td><td>${esc(x.stock)}</td><td>${esc(x.unit)}</td><td>${esc(x.reorder)}</td>
+            <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "OK"}</span></td>
+            <td>
+              <button class="sm" onclick="openStockModal('restock','${esc(x.id)}')">Restock</button>
+              <button class="sm" onclick="openStockModal('adjust','${esc(x.id)}')">Adjust</button>
+              <button class="sm danger" onclick="deleteInventoryItem('${esc(x.id)}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6">No supplies added yet.</td></tr>`;
+    }
+
+    /* REPORTS (frmReports) */
+    function selectSpecificReportDate() {
+      document.getElementById("repPeriod").value = "Specific Date";
+      renderReports();
+    }
+
+    function matchesPeriod(iso, period, specificDate) {
+      if (period === "All Time") return true;
+      const d = new Date(iso);
+      if (isNaN(d)) return false;
+      const dayKey = d.toISOString().slice(0, 10);
+      const now = new Date();
+      const today = todayISO();
+      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString().slice(0, 10);
+      const sevenAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString().slice(0, 10);
+
+      if (period === "Today") return dayKey === today;
+      if (period === "Yesterday") return dayKey === yest;
+      if (period === "Last 7 Days") return dayKey >= sevenAgo && dayKey <= today;
+      if (period === "This Month") return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      if (period === "Specific Date") return specificDate && dayKey === specificDate;
+      return true;
+    }
+
+    function renderReports() {
+      const period = document.getElementById("repPeriod").value;
+      const specDate = document.getElementById("repDate").value;
+      const rows = state.orders.filter(o => matchesPeriod(o.createdAt, period, specDate));
+
+      const totalRev = rows.reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const paidRev = rows.filter(o => o.payment === "Paid").reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const unpaidRev = totalRev - paidRev;
+      const activeCnt = rows.filter(o => o.status !== "Claimed").length;
+      const claimedCnt = rows.length - activeCnt;
+      const avg = rows.length ? totalRev / rows.length : 0;
+
+      document.getElementById("reportKpis").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Total Sales (${esc(period)})</div><div class="kpi-value">${fmtMoney(totalRev)}</div></div>
+        <div class="kpi"><div class="kpi-label">Paid</div><div class="kpi-value">${fmtMoney(paidRev)}</div></div>
+        <div class="kpi"><div class="kpi-label">Unpaid Balance</div><div class="kpi-value">${fmtMoney(unpaidRev)}</div></div>
+        <div class="kpi"><div class="kpi-label">Orders (${activeCnt} Act / ${claimedCnt} Clm)</div><div class="kpi-value">Avg ${fmtMoney(avg)}</div></div>
+      `;
+
+      const map = new Map();
+      rows.forEach(o => {
+        const key = o.service || "Unspecified";
+        const cur = map.get(key) || { service: key, count: 0, total: 0, paid: 0, unpaid: 0 };
+        const amt = Number(o.total) || 0;
+        cur.count++;
+        cur.total += amt;
+        if (o.payment === "Paid") cur.paid += amt; else cur.unpaid += amt;
+        map.set(key, cur);
+      });
+
+      document.getElementById("reportSummaryTbody").innerHTML = [...map.values()].map(s => `
+        <tr><td>${esc(s.service)}</td><td>${s.count}</td><td>${fmtMoney(s.total)}</td><td>${fmtMoney(s.paid)}</td><td>${fmtMoney(s.unpaid)}</td></tr>
+      `).join("") || `<tr><td colspan="5">No data for selected period.</td></tr>`;
+
+      document.getElementById("reportOrdersTbody").innerHTML = rows.map(o => `
+        <tr>
+          <td>${esc(o.ticket)}</td><td>${esc(formatDateTime(o.createdAt))}</td><td>${esc(o.customer)}</td>
+          <td>${esc(o.service)}</td><td>${fmtMoney(o.total)}</td><td>${esc(o.payment)}</td><td>${esc(o.status)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No orders for selected period.</td></tr>`;
+    }
+
+    function printReportView() {
+      const period = document.getElementById("repPeriod").value;
+      const spec = document.getElementById("repDate").value;
+      const label = period === "Specific Date" && spec ? spec : period;
+      const rows = state.orders.filter(o => matchesPeriod(o.createdAt, period, spec));
+      const total = rows.reduce((s, o) => s + (Number(o.total) || 0), 0);
+
+      const text = [
+        `${(state.settings.shopName || "ELONZO LAUNDRY SHOP").toUpperCase()} - SALES REPORT`,
+        `Period: ${label}`,
+        `Generated: ${new Date().toLocaleString()}`,
+        `Orders: ${rows.length} | Total: ${fmtMoney(total)}`,
+        "------------------------------------",
+        ...rows.map(o => `${o.ticket} | ${o.customer} | ${o.service} | ${fmtMoney(o.total)} | ${o.status}`)
+      ].join("\n");
+
+      document.getElementById("printArea").textContent = text;
+      window.print();
+    }
+
+    /* SETTINGS & USERS (frmSettings + basReceiptConfig) */
+    function renderSettingsView() {
+      document.getElementById("setShopName").value = state.settings.shopName || "";
+      document.getElementById("setShopAddress").value = state.settings.shopAddress || "";
+      document.getElementById("setShopContact").value = state.settings.shopContact || "";
+      document.getElementById("setCurrency").value = state.settings.currency || "PHP";
+      document.getElementById("setDefaultCredits").value = state.settings.defaultCredits ?? 10;
+
+      document.getElementById("usersTbody").innerHTML = state.users.map(u => `
+        <tr>
+          <td>${esc(u.username)}</td><td>${esc(u.fullName)}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td>
+          <td>
+            <button class="sm" onclick="editUser('${esc(u.username)}')">Edit</button>
+            <button class="sm" onclick="toggleUserStatus('${esc(u.username)}')">Toggle</button>
+            <button class="sm danger" onclick="deleteUser('${esc(u.username)}')">Del</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function saveSettings() {
+      const cred = parseInt(document.getElementById("setDefaultCredits").value, 10);
+      if (isNaN(cred) || cred < 0) return alert("Default credits must be a whole number >= 0.");
+      state.settings = {
+        shopName: document.getElementById("setShopName").value.trim() || "ELONZO LAUNDRY SHOP",
+        shopAddress: document.getElementById("setShopAddress").value.trim(),
+        shopContact: document.getElementById("setShopContact").value.trim(),
+        currency: document.getElementById("setCurrency").value.trim() || "PHP",
+        defaultCredits: cred
+      };
+      saveState();
+      updateHeader();
+      renderPricing();
+      renderOrders();
+      alert("Settings saved.");
+    }
+
+    function editUser(uname) {
+      const u = state.users.find(x => x.username === uname);
+      if (!u) return;
+      document.getElementById("userEditOriginal").value = u.username;
+      document.getElementById("setUsername").value = u.username;
+      document.getElementById("setFullName").value = u.fullName;
+      document.getElementById("setRole").value = u.role;
+      document.getElementById("setStatus").value = u.status;
+      document.getElementById("btnSaveUser").textContent = "Update";
+    }
+
+    function clearUserForm() {
+      document.getElementById("userEditOriginal").value = "";
+      document.getElementById("setUsername").value = "";
+      document.getElementById("setFullName").value = "";
+      document.getElementById("setRole").value = "Cashier";
+      document.getElementById("setStatus").value = "Active";
+      document.getElementById("btnSaveUser").textContent = "Add User";
+    }
+
+    function saveUser() {
+      const orig = document.getElementById("userEditOriginal").value.trim();
+      const username = document.getElementById("setUsername").value.trim();
+      const fullName = document.getElementById("setFullName").value.trim();
+      const role = document.getElementById("setRole").value;
+      const status = document.getElementById("setStatus").value;
+      if (!username || !fullName) return alert("Enter Username and Full Name.");
+
+      const dup = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.username !== orig);
+      if (dup) return alert("Username already exists.");
+
+      if (orig) {
+        const u = state.users.find(x => x.username === orig);
+        if (u) Object.assign(u, { username, fullName, role, status });
+      } else {
+        state.users.push({ username, fullName, role, status, password: "" });
+      }
+      saveState();
+      clearUserForm();
+      renderSettingsView();
+    }
+
+    function toggleUserStatus(uname) {
+      const u = state.users.find(x => x.username === uname);
+      if (!u) return;
+      u.status = u.status === "Active" ? "Inactive" : "Active";
+      saveState();
+      renderSettingsView();
+    }
+
+    function deleteUser(uname) {
+      if (state.users.length <= 1) return alert("Keep at least one user account.");
+      if (!confirm(`Remove user '${uname}'?`)) return;
+      state.users = state.users.filter(u => u.username !== uname);
+      saveState();
+      renderSettingsView();
+    }
+
+    /* BACKUP / RESTORE */
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `elonzo-laundry-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          state = { ...structuredClone(DEFAULT_STATE), ...imported };
+          saveState();
+          initApp();
+          alert("Backup restored.");
+        } catch {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function initApp() {
+      document.getElementById("repDate").value = todayISO();
+      updateHeader();
+      renderPricing();
+      renderOrders();
+      renderMembers();
+      renderInventory();
+      renderSettingsView();
+      if (!state.session) openLoginModal();
+    }
+
+    initApp();
+  </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  }
+</script>
+</body>
+</html>
